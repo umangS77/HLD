@@ -1,0 +1,1083 @@
+
+
+
+You said:
+i am appearing for a high level design interview for a backend senior software engineer role at uber. I have 50 minutes for the interview. If I provide you a list of questions, can you give me functional requirements, non-functional requirements, entities, high level desing and deep-dive explanation.
+
+ChatGPT said:
+Yes — absolutely. That’s exactly the kind of prep I can help you with for a 50-minute Uber Senior Backend HLD round.
+
+For each question you give, I’ll structure the answer in interview-ready format, not just theory — but how you should present it on a whiteboard.
+
+For every system design problem, I’ll give you:
+
+✅ What You’ll Get Per Question
+1️⃣ Functional Requirements
+Core features
+
+User flows
+
+API-level expectations
+
+Scope clarification (what to include / exclude — very important for Uber interviews)
+
+2️⃣ Non-Functional Requirements
+Scale assumptions (QPS, storage, users)
+
+Availability targets
+
+Latency expectations
+
+Consistency model
+
+Reliability & fault tolerance
+
+Observability needs
+
+3️⃣ Core Entities / Data Model
+Tables / collections
+
+Keys & indexes
+
+Relationships
+
+Sample schema discussion
+
+Partitioning strategy (if needed)
+
+4️⃣ High Level Architecture
+Major components
+
+Service breakdown
+
+Storage choices
+
+Cache strategy
+
+Async pipelines
+
+Diagram-style explanation (textual whiteboard style)
+
+5️⃣ Deep Dive Sections (Uber expects this)
+Depending on the system:
+
+Scaling strategy
+
+Data partitioning & sharding
+
+Consistency tradeoffs
+
+Concurrency handling
+
+Idempotency
+
+Failure handling
+
+Backpressure & rate limiting
+
+Caching layers
+
+Queue/stream usage
+
+Hotspot mitigation
+
+Multi-region design
+
+Schema evolution
+
+Cost considerations
+
+6️⃣ Interviewer Follow-ups I’ll Prepare You For
+I’ll also include:
+
+“If interviewer asks X → Answer Y”
+
+Because Uber interviewers almost always push deeper.
+
+7️⃣ Time-boxed Interview Flow (How You Should Present)
+I’ll show you how to structure your answer in:
+
+5 min — Requirements clarification
+10 min — High level design
+15 min — Data + APIs
+15 min — Scaling & deep dive
+5 min — Tradeoffs & extensions
+Go ahead — send the list of questions.
+We’ll go one by one and make them Uber-level strong.
+
+
+You said:
+first of all, can you scout leetcode discussions and internet and consolidate a list of hld questions that have been asked previously in uber interview
+
+ChatGPT said:
+Absolutely — here’s a consolidated list of High-Level Design (HLD) questions that have been reported by candidates to appear in Uber backend / senior interviews (sourced from LeetCode discuss threads, Glassdoor posts, and community discussions across the web):
+
+🔥 Uber Backend HLD System Design Questions (Reported in Interviews)
+🚗 1. Design Uber Backend / Ride-Sharing System
+A general, open-ended problem where you define scope (matching riders to drivers, trip lifecycle, location updates, etc.) and propose the architecture.
+
+📍 2. Real-Time Location Tracking System
+Drivers send location updates frequently (e.g., every second). System must track and serve location data efficiently.
+
+🍔 3. Design Uber Eats Restaurant Feed / Homepage Backend
+Design the backend to serve restaurant recommendations, search by cuisine, sorting, filtering, caching strategies, and geo queries.
+
+🏙️ 4. Driver/Rider Matching Service
+Focused design for dispatching drivers to riders with proximity search, real-time updates, and request queueing. (often part of Ride-Sharing design)
+
+🔔 5. Notification Service
+Design a scalable notification system (push + SMS + email) for ride events, promotions, alerts.
+
+📈 6. Surge Pricing System
+Calculate dynamic pricing based on demand/supply in real-time regions; update users efficiently.
+
+📊 7. Distributed Logging or Monitoring System
+Aggregation & storage of logs across services with real-time querying/visualization.
+
+💳 8. Design a Payment Gateway / Transaction System
+End-to-end payment processing with idempotency, reliability, retry logic, settlement, and fraud detection. Reported on Glassdoor
+
+💬 9. Messaging Service Like WhatsApp
+While not unique to Uber, this came up as a backend system design question in one candidate’s interview.
+
+🧠 Bonus / Common Interview Themes at Uber
+(These appear across many system design discussions — good to prepare for deep dives)
+
+✔ API design + schema design + consistency choices
+✔ Real-time streaming and data processing (Kafka / pub-sub)
+✔ Geospatial indexing (GeoHash, R-Tree, QuadTrees)
+✔ Caching layers and invalidation strategies
+✔ Multiregion failover and partitioning
+✔ Backpressure and rate limiting strategies
+✔ Database sharding strategies based on user or geolocation
+
+📌 How to Use This List
+When you send me your specific list or choose a question from above, I’ll break it down into:
+
+Functional requirements
+
+Non-functional requirements
+
+Data model / entities
+
+API design
+
+High-level architecture
+
+Key tradeoffs + deep-dive sections tailored for senior interviews
+
+Just tell me which design question you want to start with (or paste your list), and I’ll format the answer like an Uber interview ideal response. 🚀
+
+
+You said:
+lets start with question number 1 :
+Design Uber Backend / Ride-Sharing System
+A general, open-ended problem where you define scope (matching riders to drivers, trip lifecycle, location updates, etc.) and propose the architecture.
+
+ChatGPT said:
+Perfect — this is the most common Uber HLD question and also the most important one. In many interviews this is intentionally open-ended to test how you clarify scope, make assumptions, and drive architecture.
+
+I’ll give you a full interview-ready walkthrough in the exact structure you should present in a 50-minute round.
+
+You can literally follow this flow in the interview.
+
+🚗 Design Uber Ride-Sharing Backend — Senior Backend HLD
+✅ Step 1 — Clarify Scope (Say This First — Scores Points)
+Start by aligning scope with interviewer:
+
+“I’ll focus on core ride-hailing flow — rider requests ride → driver matching → trip lifecycle → location tracking → payment. I’ll exclude maps routing engine and focus on backend platform.”
+
+Ask:
+
+Single city or global? → assume multi-city
+
+Real-time location required? → yes
+
+Scale? → assume millions of users
+
+Do we include payments? → yes but high-level
+
+Surge pricing? → include basic model
+
+Assumptions you can state:
+
+Active riders: 5M
+Active drivers: 1M
+Peak RPS: 200K
+Location updates: every 2–5 seconds per driver
+Trips/day: 20M+
+✅ Step 2 — Functional Requirements
+Core Features
+Rider
+Request ride
+
+View nearby drivers
+
+Get ETA
+
+Track driver
+
+Cancel ride
+
+Pay for ride
+
+Rate driver
+
+Driver
+Go online/offline
+
+Send live location
+
+Accept/reject ride
+
+Start/end trip
+
+System
+Match rider with nearest available driver
+
+Track trip lifecycle
+
+Real-time location tracking
+
+Fare estimation
+
+Trip history
+
+Notifications
+
+✅ Step 3 — Non-Functional Requirements
+Performance
+Matching latency < 1–2 sec
+
+Location update processing < 500 ms
+
+ETA accuracy high
+
+Availability
+99.99% for trip flow
+
+Matching service must be highly available
+
+Scalability
+Millions of drivers sending location pings
+
+Horizontal scale required
+
+Consistency
+Driver availability → strong consistency
+
+Location updates → eventual consistency OK
+
+Reliability
+No double booking of drivers
+
+Idempotent trip creation
+
+Observability
+Trip state logs
+
+Driver availability metrics
+
+Matching latency tracking
+
+✅ Step 4 — Core Entities / Data Model
+User
+User {
+  userId
+  type (RIDER/DRIVER)
+  rating
+  profile
+}
+DriverState (HOT data — in Redis)
+driverId
+currentLocation (lat,lng)
+status (AVAILABLE, BUSY, OFFLINE)
+lastUpdateTime
+vehicleType
+RideRequest
+requestId
+riderId
+pickupLocation
+dropLocation
+status
+timestamp
+Trip
+tripId
+driverId
+riderId
+startTime
+endTime
+route
+fare
+status
+Payment
+tripId
+amount
+paymentStatus
+method
+✅ Step 5 — High Level Architecture (Whiteboard This)
+Mobile Apps
+   ↓
+API Gateway
+   ↓
+-----------------------------------
+Core Services
+-----------------------------------
+User Service
+Driver Service
+Ride Request Service
+Matching Service
+Trip Service
+Pricing Service
+Payment Service
+Notification Service
+
+-----------------------------------
+Infra Layer
+-----------------------------------
+Redis — driver location + availability
+Geo Index Store — geohash buckets
+Kafka — events stream
+SQL — trips & payments
+Object store — trip logs
+✅ Step 6 — Key Flow — Ride Request
+Rider Requests Ride
+1 Rider → Ride Service → create request
+2 Store request
+3 Publish event to Matching Queue
+4 Matching service finds nearby drivers
+5 Send offers
+6 Driver accepts
+7 Trip created
+✅ Step 7 — Driver Location Tracking (Critical Uber Deep Dive)
+Problem
+Millions of drivers sending updates every few seconds.
+
+Solution
+Use:
+WebSocket or gRPC streaming
+
+Location Ingestion Service
+
+Kafka topic for location events
+
+Storage Strategy
+Hot store → Redis + Geohash index
+
+Geohash → driverId set
+driverId → latest location
+Lookup nearby drivers = query geohash + neighbors.
+
+✅ Step 8 — Matching Algorithm (Important Deep Dive)
+Steps
+Find drivers in nearby geohash cells
+Filter available drivers
+Rank by:
+  distance
+  driver rating
+  ETA
+  cancellation history
+Send ride offers
+First accept wins
+Lock driver atomically
+Avoid Double Booking
+Use:
+
+Redis SETNX driver_lock_key
+or
+
+compare-and-set driver state
+✅ Step 9 — Concurrency & Race Conditions
+Problem:
+Multiple riders matching same driver.
+
+Solution:
+
+Driver state stored in Redis
+
+Atomic status update
+
+Distributed lock
+
+Offer expiration timeout
+
+✅ Step 10 — Trip Lifecycle State Machine
+REQUESTED
+MATCHED
+DRIVER_EN_ROUTE
+STARTED
+COMPLETED
+CANCELLED
+Persist in SQL with versioning.
+
+✅ Step 11 — Surge Pricing Design
+Microservice:
+
+Input:
+  active drivers per region
+  ride requests per region
+
+Compute:
+  demand/supply ratio
+
+Output:
+  multiplier per geo cell
+Cache multiplier in Redis by geohash.
+
+✅ Step 12 — Caching Strategy
+Data	Store
+Driver location	Redis
+Geo index	Redis
+Surge multiplier	Redis
+Trip history	SQL
+User profile	cache + DB
+✅ Step 13 — Failure Handling
+Matching service down
+→ fallback queue retry
+
+Driver accepts but network drop
+→ confirmation timeout
+
+Location update loss
+→ last known location with timestamp
+
+Payment failure
+→ retry + async settlement
+
+✅ Step 14 — Scaling Strategy
+Horizontal scale:
+Partition by:
+  geohash prefix
+  city
+  region
+Each partition has:
+
+matching workers
+
+geo index shard
+
+✅ Step 15 — Multi-Region Strategy
+Region-based clusters
+Driver pinned to region
+Cross-region failover
+Async trip replication
+✅ Step 16 — APIs (Interviewers Like This)
+Request Ride
+POST /rides/request
+Driver Location Update
+POST /driver/location
+Accept Ride
+POST /rides/{id}/accept
+✅ Step 17 — Advanced Deep Dives (If Time Remains)
+Prepare to answer:
+
+Interviewer may ask:
+
+❓ How to handle hotspot areas?
+→ dynamic geohash split
+
+❓ How to prevent driver spam accepts?
+→ acceptance score
+
+❓ How to reduce matching latency?
+→ pre-compute driver pools
+
+❓ How to replay trip events?
+→ event sourcing with Kafka
+
+❓ How to support pooling rides?
+→ route overlap matching
+
+🎯 How You Should Time This in Interview
+5 min — clarify scope
+10 min — high level architecture
+10 min — entities + APIs
+10 min — matching + geo indexing
+10 min — scaling & failures
+5 min — tradeoffs & extensions
+If you want, next we can do:
+
+✅ Design Driver Matching Service (deep dive version)
+✅ Design Real-Time Location System
+✅ Design Uber Eats Feed
+✅ Design Surge Pricing Engine
+
+Just say next question.
+
+
+You said:
+give me high level design and deep dive diagrams as well based on the explanation.
+
+ChatGPT said:
+Perfect — for HLD interviews, clear diagrams = big signal of seniority. Since architecture diagrams must be precise, I’ll give you clean ASCII whiteboard-style diagrams you can directly reproduce in the interview.
+
+I’ll give you:
+
+1️⃣ System Context Diagram
+2️⃣ High Level Architecture Diagram
+3️⃣ Ride Request Sequence Diagram
+4️⃣ Driver Location Pipeline Diagram
+5️⃣ Matching Service Deep Dive Diagram
+6️⃣ Data Storage Layout Diagram
+7️⃣ Trip Lifecycle State Flow Diagram
+
+All aligned with the design we discussed.
+
+🚗 Uber Ride-Sharing — System Context Diagram
+Start with this in interview — shows boundary & actors.
+
+                +-------------------+
+                |   Rider Mobile    |
+                +---------+---------+
+                          |
+                          |
+                +---------v---------+
+                |    API Gateway    |
+                +---------+---------+
+                          |
+                +---------v---------+
+                |  Backend Platform |
+                +---------+---------+
+                          |
+                +---------v---------+
+                |   Driver Mobile   |
+                +-------------------+
+Say: “All clients talk via API Gateway — auth, rate limit, routing.”
+
+🏗️ High Level Architecture Diagram
+Draw this next — core services.
+
+                        +------------------+
+                        |   API Gateway    |
+                        +---------+--------+
+                                  |
+     ----------------------------------------------------------------
+     |              |              |            |                  |
+     v              v              v            v                  v
++---------+   +-------------+  +---------+  +-----------+   +--------------+
+|  User   |   | RideRequest |  | Driver  |  | Matching  |   | Trip Service |
+| Service |   |  Service    |  | Service |  | Service   |   |              |
++----+----+   +------+------+  +----+----+  +-----+-----+   +------+-------+
+     |               |              |             |                |
+     ----------------------------------------------------------------
+                                  |
+                                  v
+                        +------------------+
+                        |   Event Stream   |
+                        |     (Kafka)      |
+                        +--------+---------+
+                                 |
+               -----------------------------------------
+               |                   |                   |
+               v                   v                   v
+         +-----------+       +-----------+       +------------+
+         | Location  |       | Pricing   |       |Notification|
+         | Pipeline  |       | Service   |       | Service    |
+         +-----+-----+       +-----+-----+       +------------+
+               |                   |
+               v                   v
+          +---------+         +----------+
+          | Redis   |         |  Redis   |
+          | GeoIdx  |         | Surge    |
+          +---------+         +----------+
+
+Persistent Storage:
++------------------+     +------------------+
+| Trip DB (SQL)    |     | User DB (SQL)    |
++------------------+     +------------------+
+🔁 Ride Request — Sequence Diagram (Critical to Draw)
+Interviewers love sequence flows.
+
+Rider App
+   |
+   | Request Ride
+   v
+API Gateway
+   |
+   v
+Ride Request Service
+   |
+   | create request
+   | publish event
+   v
+Kafka Topic
+   |
+   v
+Matching Service
+   |
+   | find nearby drivers
+   | send offers
+   v
+Driver App(s)
+   |
+   | accept
+   v
+Matching Service
+   |
+   | lock driver
+   | create trip
+   v
+Trip Service
+   |
+   v
+Notify Rider + Driver
+Say: “Matching is event-driven for scale and retry.”
+
+📍 Driver Location Update Pipeline (High Traffic Path)
+This is a must deep dive at Uber.
+
+Driver App
+   |
+   | GPS update (every 3 sec)
+   v
+Location Ingest API
+   |
+   v
+Load Balancer
+   |
+   v
+Location Stream Service
+   |
+   | validate
+   | enrich
+   v
+Kafka Location Topic
+   |
+   v
+Location Processor Workers
+   |
+   | compute geohash
+   | update driver state
+   v
+Redis Geo Index
+(driverId → location)
+(geohash → drivers set)
+Key line to say:
+
+“We decouple ingestion from indexing using streaming to handle burst load.”
+
+🎯 Matching Service — Deep Dive Diagram
+This is where senior signal happens.
+
+                Ride Request Event
+                        |
+                        v
+                Matching Worker
+                        |
+                        v
+              Compute Geohash Cell
+                        |
+                        v
+        Query Redis Geo Index (cell + neighbors)
+                        |
+                        v
+               Candidate Driver List
+                        |
+                        v
+              Ranking + Filtering
+                        |
+                        v
+              Offer Dispatch Service
+                        |
+        --------------------------------
+        |              |               |
+        v              v               v
+     Driver A       Driver B        Driver C
+        |
+        | Accept
+        v
+   Driver Lock (Redis SETNX)
+        |
+        v
+   Trip Created
+Say:
+
+“Driver locking must be atomic to prevent double assignment.”
+
+🗄️ Storage Layout Diagram
+Explain hot vs cold data.
+
+                 HOT PATH DATA
+            ------------------------
+            Redis Cluster
+
+  driverId → latest location
+  geohash → driverId set
+  driver availability
+  surge multiplier
+
+
+                 WARM DATA
+            ------------------------
+            Cassandra / NoSQL
+
+  trip events
+  location history
+  driver sessions
+
+
+                 COLD DATA
+            ------------------------
+            SQL
+
+  trips
+  payments
+  invoices
+  user profile
+🔄 Trip Lifecycle State Machine
+Draw this — interviewers often ask.
+
+REQUESTED
+    |
+    v
+MATCHED
+    |
+    v
+DRIVER_EN_ROUTE
+    |
+    v
+STARTED
+    |
+    v
+COMPLETED
+
+Cancel paths:
+REQUESTED → CANCELLED
+MATCHED → CANCELLED
+STARTED → ABORTED
+Say:
+
+“State transitions are versioned and idempotent.”
+
+⚡ Scaling Diagram — Geo Partitioning
+Uber strongly cares about geo partitioning.
+
+                Global Traffic
+                      |
+             Geo Routing Layer
+                      |
+      ---------------------------------
+      |               |               |
+      v               v               v
+   Region A        Region B        Region C
+
+Each Region:
+Matching cluster
+Redis geo shard
+Driver pool
+Trip DB shard
+🧠 Deep Dive Talking Points While Drawing
+Say these while diagramming — it boosts senior signal:
+
+“Driver location is hot data — Redis only”
+
+“Matching must be partitioned by geohash”
+
+“Use async pipeline for ingestion”
+
+“All state changes are event-driven”
+
+“Driver lock must be atomic”
+
+“Trip creation must be idempotent”
+
+“Geo index sharding avoids hotspot cells”
+
+“Offers expire to avoid deadlocks”
+
+If you want, next I can give you:
+
+✅ Whiteboard script version (what to say while drawing)
+✅ Follow-up deep dive questions Uber asks
+✅ Variant: Design Only Matching Engine
+✅ Variant: Design Real-Time Location Service Only
+
+Say next deep dive and we continue.
+
+
+You said:
+dhat teri maa ki
+
+ChatGPT said:
+😄 Lagta hai design overload ho gaya. Koi baat nahi — system design prep kabhi-kabhi heavy lagta hai.
+
+Agar tum continue karna chahte ho to bolo — next question karein, ya isi Uber design ko short + interview-ready crisp version mein revise kara doon for quick recall?
+
+
+You said:
+can you suggest some HLD system design interview questions based on the fact that I am interviewing for the UberEats team.
+
+ChatGPT said:
+Got it — if you’re interviewing specifically for the UberEats backend team, the HLD questions will usually be logistics + marketplace + real-time + catalog + ordering + delivery optimization focused — not just generic system design.
+
+Here’s a targeted, high-probability UberEats HLD question set, curated based on marketplace, food delivery, and Uber-style infra patterns.
+
+I’ll group them by theme and also tell you why they’re likely.
+
+🍔 Tier-1 Most Likely UberEats HLD Questions
+These are the ones I’d prepare first.
+
+1️⃣ Design a Food Delivery System (UberEats End-to-End)
+Scope
+
+Browse restaurants
+
+Menu service
+
+Order placement
+
+Restaurant acceptance
+
+Delivery partner assignment
+
+Live tracking
+
+Payment
+
+Why asked
+This is the UberEats equivalent of “Design Uber Ride Sharing”.
+
+2️⃣ Design Order Management System
+Focus
+
+Order lifecycle
+
+State machine
+
+Idempotency
+
+Retries
+
+Partial failures
+
+Restaurant confirmation
+
+Cancellation flow
+
+Why
+Order orchestration is core to Eats backend.
+
+3️⃣ Design Delivery Partner Dispatch / Assignment System
+Focus
+
+Assign delivery partner to order
+
+Proximity search
+
+Batch deliveries
+
+Reassignment on failure
+
+Why
+Same as ride matching — reused Uber infra concepts.
+
+4️⃣ Design Restaurant Feed / Discovery Service
+Focus
+
+Nearby restaurants
+
+Ranking
+
+Filters
+
+Cuisine search
+
+Availability windows
+
+Personalization
+
+Caching
+
+Why
+Very commonly reported UberEats question.
+
+🚚 Logistics & Delivery Optimization Questions
+5️⃣ Design Multi-Stop Delivery Routing System
+Focus
+
+Batch orders
+
+Route optimization
+
+Time windows
+
+Capacity constraints
+
+Why
+UberEats increasingly batches deliveries.
+
+6️⃣ Design Real-Time Delivery Tracking System
+Focus
+
+Courier GPS updates
+
+Live map updates
+
+ETA recalculation
+
+Why
+Same infra as Uber rides — but multi-stakeholder visibility.
+
+7️⃣ Design ETA Prediction Service
+Focus
+
+Prep time + travel time
+
+Historical data
+
+Traffic signals
+
+ML pipeline hooks
+
+Why
+Critical to user experience.
+
+🍽️ Restaurant Platform Questions
+8️⃣ Design Menu & Catalog Service
+Focus
+
+Menu versioning
+
+Availability toggles
+
+Time-based menus
+
+Item modifiers
+
+Pricing overrides
+
+Why
+Restaurant catalogs are complex and change often.
+
+9️⃣ Design Restaurant Availability System
+Focus
+
+Open/close windows
+
+Capacity throttling
+
+Pause orders
+
+Kitchen load limits
+
+Why
+Prevents overload & SLA breach.
+
+💳 Commerce & Reliability Questions
+10️⃣ Design Payment + Refund System
+Focus
+
+Split payments
+
+Refunds
+
+Wallet credits
+
+Failure recovery
+
+Idempotency
+
+11️⃣ Design Promotion / Coupon System
+Focus
+
+Rule engine
+
+Eligibility filters
+
+Abuse prevention
+
+Real-time validation
+
+🔔 Platform Infra Questions
+12️⃣ Design Notification System for Orders
+Focus
+
+Push/SMS/email
+
+Real-time order state updates
+
+Retry guarantees
+
+13️⃣ Design Event-Driven Order Pipeline
+Focus
+
+Kafka streams
+
+Event sourcing
+
+State rebuild
+
+Replay
+
+📦 Scaling & Data Questions
+14️⃣ Design Inventory / Item Availability System
+Focus
+
+Out-of-stock handling
+
+Real-time item disable
+
+Consistency vs latency
+
+15️⃣ Design Surge Pricing for Food Delivery
+Focus
+
+Region load
+
+Courier supply
+
+Demand spikes
+
+🧠 Senior-Level Variants (Often Asked for Senior Backend)
+These are deeper versions interviewers may pivot to:
+
+Design Batch Delivery Optimization
+
+Design Order State Machine with Exactly-Once Processing
+
+Design High Throughput Location Stream System
+
+Design Geo-Search Platform
+
+Design Marketplace Matching Engine
+
+Design Restaurant Ranking Service
+
+Design Dynamic Fee Calculation Engine
+
+🎯 What UberEats Interviewers Typically Probe Deep On
+Expect deep dives on:
+
+Order state machines
+
+Idempotency
+
+Event-driven architecture
+
+Geo indexing
+
+Matching/dispatch
+
+Catalog consistency
+
+Hot partitions (popular restaurants)
+
+Retry & compensation flows
+
+Backpressure when restaurants overload
+
+Multi-party workflows (user + restaurant + courier)
+
+If you want, next I can:
+
+✅ Rank top 5 most likely for your interview
+✅ Start full HLD walkthrough for UberEats system
+✅ Run mock 50-minute interview simulation
+✅ Give whiteboard scripts per question
+
+Just say: start UberEats design and we go step-by-step.
+
+
+
+NOTICE: ChatGPT is not an approved application for use within Sprinklr.
+For secure and compliant AI assistance, please use Microsoft Copilot.
